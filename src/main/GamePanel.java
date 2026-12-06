@@ -12,7 +12,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 
-public class GamePanel extends JPanel implements Runnable{
+public class GamePanel extends JPanel implements Runnable {
     public static final int WIDTH = 1100;
     public static final int HEIGHT = 800;
 
@@ -25,7 +25,6 @@ public class GamePanel extends JPanel implements Runnable{
     Mouse mouse = new Mouse();
 
 
-
     // PIECES
     public static ArrayList<piece> pieces = new ArrayList<>();
     public static ArrayList<piece> simPieces = new ArrayList<>();
@@ -36,7 +35,12 @@ public class GamePanel extends JPanel implements Runnable{
     public static final int BLACK = 1;
     int currentColor = WHITE;
 
-    public GamePanel(){
+
+    //BOOLEANS
+    boolean canMove;
+    boolean validSquare;
+
+    public GamePanel() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.BLACK);
         addMouseMotionListener(mouse);
@@ -46,12 +50,12 @@ public class GamePanel extends JPanel implements Runnable{
         copyPieces(pieces, simPieces);
     }
 
-    public void launchGame(){
+    public void launchGame() {
         gameThread = new Thread(this);
         gameThread.start();
     }
 
-    public void setPieces(){
+    public void setPieces() {
 
         //White team
         pieces.add(new Pawn(WHITE, 0, 6));
@@ -69,7 +73,8 @@ public class GamePanel extends JPanel implements Runnable{
         pieces.add(new Bishop(WHITE, 2, 7));
         pieces.add(new Bishop(WHITE, 5, 7));
         pieces.add(new Queen(WHITE, 3, 7));
-        pieces.add(new King(WHITE, 4, 7 ));
+        pieces.add(new King(WHITE, 4, 7));
+        pieces.add(new King(WHITE, 4, 4));
 
 
         // BLACK TEAM
@@ -88,13 +93,13 @@ public class GamePanel extends JPanel implements Runnable{
         pieces.add(new Bishop(BLACK, 2, 0));
         pieces.add(new Bishop(BLACK, 5, 0));
         pieces.add(new Queen(BLACK, 3, 0));
-        pieces.add(new King(BLACK, 4, 0 ));
+        pieces.add(new King(BLACK, 4, 0));
     }
 
-    private void copyPieces(ArrayList<piece> source, ArrayList<piece> target){
+    private void copyPieces(ArrayList<piece> source, ArrayList<piece> target) {
 
         target.clear();
-        for(int i = 0; i < source.size(); i++){
+        for (int i = 0; i < source.size(); i++) {
             target.add(source.get(i));
         }
     }
@@ -102,18 +107,18 @@ public class GamePanel extends JPanel implements Runnable{
     @Override
     public void run() {
         //Game Loop
-        double drawInterval = 1000000000/FPS;
+        double drawInterval = 1000000000 / FPS;
         double delta = 0;
         long lastTime = System.nanoTime();
         long currentTime;
 
-        while (gameThread != null){
+        while (gameThread != null) {
             currentTime = System.nanoTime();
 
             delta += (currentTime - lastTime) / drawInterval;
             lastTime = currentTime;
 
-            if(delta >= 1){
+            if (delta >= 1) {
                 update();
                 repaint();
                 delta--;
@@ -122,57 +127,100 @@ public class GamePanel extends JPanel implements Runnable{
     }
 
 
-    private void update(){
+    private void update() {
 
         //MOUSE BUTTON PRESSED
-        if(mouse.pressed){
-            if(activeP == null){
+        if (mouse.pressed) {
+            if (activeP == null) {
 
-                for(piece piece: simPieces){
-                    if(piece.color == currentColor && piece.col == mouse.x/Board.SQUARE_SIZE && piece.row == mouse.y/Board.SQUARE_SIZE){
+                for (piece piece : simPieces) {
+                    if (piece.color == currentColor && piece.col == mouse.x / Board.SQUARE_SIZE && piece.row == mouse.y / Board.SQUARE_SIZE) {
                         activeP = piece;
                     }
                 }
-            }else{
+            } else {
                 simulate();
             }
         }
 
         //MOUSE BUTTON RELEASED
-        if(mouse.pressed == false){
-            if(activeP != null){
-                activeP.updatePosition();
-                activeP = null;
+        if (mouse.pressed == false) {
+            if (activeP != null) {
+
+                if (validSquare) {
+                    //MOVE CONFIRMED
+
+                    //Update the piece list in case a piece has been captured and removed during the simulatio
+                    copyPieces(simPieces, pieces);
+                    activeP.updatePosition();
+
+                    activeP.updatePosition();
+
+                } else {
+
+                    //The move is not valid so reset everything
+                    copyPieces(pieces, simPieces);
+                    activeP.resetPosition();
+                    activeP = null;
+
+                }
             }
         }
     }
 
 
-    private void simulate(){
+    private void simulate() {
+        canMove = false;
+        validSquare = false;
+
+        //Reset the piece list in every loop
+        // This is basically for restoring the removed piece during the simulation
+        copyPieces(pieces, simPieces);
+
+        // If a piece is being held, update its position
         activeP.x = mouse.x - Board.RALF_SQUARE_SIZE;
         activeP.y = mouse.y - Board.RALF_SQUARE_SIZE;
         activeP.col = activeP.getCol(activeP.x);
         activeP.row = activeP.getRow(activeP.y);
+
+
+        //Check if the piece is hovering over a reachable square
+
+        if (activeP.canMove(activeP.col, activeP.row)) {
+            canMove = true;
+
+            //if Hitting a piece, remove it from the list
+            if(activeP.hittingP != null){
+                simPieces.remove(activeP.hittingP.getIndex());
+            }
+            validSquare = true;
+        }
     }
 
-    public void paintComponent(Graphics g){
+    public void paintComponent(Graphics g) {
         super.paintComponent(g);
 
-       Graphics2D g2 = (Graphics2D)g;
-       //BOARD
-       board.draw(g2);
+        Graphics2D g2 = (Graphics2D) g;
+        //BOARD
+        board.draw(g2);
 
-       //PIECES
-        for(piece p : simPieces){
+        //PIECES
+        for (piece p : simPieces) {
             p.draw(g2);
         }
 
-        if(activeP != null){
-            g2.setColor(Color.white);
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.7f));
-            g2.fillRect(activeP.col*Board.SQUARE_SIZE, activeP.row*Board.SQUARE_SIZE, Board.SQUARE_SIZE, Board.SQUARE_SIZE);
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+        if (activeP != null) {
 
+            if(canMove){
+                g2.setColor(Color.white);
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.7f));
+                g2.fillRect(activeP.col * Board.SQUARE_SIZE, activeP.row * Board.SQUARE_SIZE, Board.SQUARE_SIZE, Board.SQUARE_SIZE);
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+            }
+
+
+
+            // Draw the active piece in the end so it won't be hidden by the board or the colored square
             activeP.draw(g2);
         }
     }

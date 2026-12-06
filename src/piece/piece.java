@@ -1,6 +1,7 @@
 package piece;
 
 import main.Board;
+import main.GamePanel;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -14,6 +15,10 @@ public class piece {
     public int x, y;
     public int col, row, preCol, preRow;
     public int color;
+
+    public piece hittingP;
+
+
 
     public piece(int color, int col, int row){
         this.color = color;
@@ -52,11 +57,65 @@ public class piece {
         return (y + Board.RALF_SQUARE_SIZE) / Board.SQUARE_SIZE;
     }
 
+    public int getIndex(){
+        for(int index = 0; index < GamePanel.simPieces.size(); index++){
+            if(GamePanel.simPieces.get(index) == this){
+                return index;
+            }
+        }
+        return 0;
+    }
+
     public void updatePosition(){
         x = getX(col);
         y = getY(row);
         preCol = getCol(x);
         preRow = getRow(y);
+    }
+
+    public void resetPosition(){
+        col = preCol;
+        row = preRow;
+        x = getX(col);
+        y = getY(row);
+    }
+
+    public boolean canMove(int targetCol, int targetRow){
+        return false;
+    }
+
+    public boolean isWithinBoard(int targetCol, int targetRow){
+        if(targetCol >= 0 && targetCol <= 7 && targetRow >= 0 && targetRow <= 7){
+            return true;
+        }
+        return false;
+    }
+
+
+    public piece getHittingP(int targetCol, int targetRow){
+        for(piece piece : GamePanel.simPieces){
+            if (piece.col == targetCol && piece.row == targetRow && piece != this){
+                return piece;
+            }
+        }
+        return null;
+    }
+
+    public boolean isValidSquare(int targetCol, int targetRow){
+
+        hittingP = getHittingP(targetCol, targetRow);
+
+        if(hittingP == null){ // this square is vacant
+            return true;
+        }else{ // this square is occupied
+            if(hittingP.color != this.color){ //If the color is different, it can be captured
+                return true;
+            }else{
+                hittingP = null;
+            }
+        }
+
+        return false;
     }
 
     public void draw(Graphics2D g2){
