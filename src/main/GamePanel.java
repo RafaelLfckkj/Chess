@@ -21,11 +21,15 @@ public class GamePanel extends JPanel implements Runnable{
 
     Board board = new Board();
 
+    //MOUSE
+    Mouse mouse = new Mouse();
+
 
 
     // PIECES
     public static ArrayList<piece> pieces = new ArrayList<>();
     public static ArrayList<piece> simPieces = new ArrayList<>();
+    piece activeP;
 
     //COLOR
     public static final int WHITE = 0;
@@ -35,6 +39,8 @@ public class GamePanel extends JPanel implements Runnable{
     public GamePanel(){
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.BLACK);
+        addMouseMotionListener(mouse);
+        addMouseListener(mouse);
 
         setPieces();
         copyPieces(pieces, simPieces);
@@ -118,6 +124,35 @@ public class GamePanel extends JPanel implements Runnable{
 
     private void update(){
 
+        //MOUSE BUTTON PRESSED
+        if(mouse.pressed){
+            if(activeP == null){
+
+                for(piece piece: simPieces){
+                    if(piece.color == currentColor && piece.col == mouse.x/Board.SQUARE_SIZE && piece.row == mouse.y/Board.SQUARE_SIZE){
+                        activeP = piece;
+                    }
+                }
+            }else{
+                simulate();
+            }
+        }
+
+        //MOUSE BUTTON RELEASED
+        if(mouse.pressed == false){
+            if(activeP != null){
+                activeP.updatePosition();
+                activeP = null;
+            }
+        }
+    }
+
+
+    private void simulate(){
+        activeP.x = mouse.x - Board.RALF_SQUARE_SIZE;
+        activeP.y = mouse.y - Board.RALF_SQUARE_SIZE;
+        activeP.col = activeP.getCol(activeP.x);
+        activeP.row = activeP.getRow(activeP.y);
     }
 
     public void paintComponent(Graphics g){
@@ -130,6 +165,15 @@ public class GamePanel extends JPanel implements Runnable{
        //PIECES
         for(piece p : simPieces){
             p.draw(g2);
+        }
+
+        if(activeP != null){
+            g2.setColor(Color.white);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.7f));
+            g2.fillRect(activeP.col*Board.SQUARE_SIZE, activeP.row*Board.SQUARE_SIZE, Board.SQUARE_SIZE, Board.SQUARE_SIZE);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+
+            activeP.draw(g2);
         }
     }
 
