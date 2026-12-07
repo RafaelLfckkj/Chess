@@ -13,5 +13,24 @@ public class Queen extends piece{
         }
     }
 
+    public boolean canMove(int targetCol, int targetRow) {
+        if(isWithinBoard(targetCol, targetRow) && isSameSquare(targetCol, targetRow) == false){
+            //Vertical & Horizontal
+            if(targetCol == preCol || targetRow == preRow){
+                if(isValidSquare(targetCol, targetRow) && pieceIsOnStraightLine(targetCol, targetRow) == false){
+                    return true;
+                }
+            }
 
+
+            //Diagonal
+            if(Math.abs(targetCol - preCol) == Math.abs(targetRow - preRow)){
+                if(isValidSquare(targetCol, targetRow) && pieceIsOnDiahonLine(targetCol, targetRow) == false){
+                    return true;
+                }
+            }
+
+        }
+        return false;
+    }
 }

@@ -15,6 +15,7 @@ public class piece {
     public int x, y;
     public int col, row, preCol, preRow;
     public int color;
+    public boolean moved;
 
     public piece hittingP;
 
@@ -71,6 +72,7 @@ public class piece {
         y = getY(row);
         preCol = getCol(x);
         preRow = getRow(y);
+        moved = true;
     }
 
     public void resetPosition(){
@@ -165,6 +167,63 @@ public class piece {
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    public  boolean pieceIsOnDiahonLine(int targetCol, int targetRow){
+
+        if(targetRow < preRow){
+            //up left
+            for(int c = preCol-1; c > targetCol; c--){
+                int diff = Math.abs(c - preCol);
+                for(piece piece : GamePanel.simPieces){
+                    if(piece.col == c && piece.row == preRow - diff){
+                        hittingP = piece;
+                        return true;
+                    }
+                }
+            }
+
+            //up right
+            for(int c = preCol+1; c < targetCol; c++){
+                int diff = Math.abs(c - preCol);
+                for(piece piece : GamePanel.simPieces){
+                    if(piece.col == c && piece.row == preRow - diff){
+                        hittingP = piece;
+                        return true;
+                    }
+                }
+            }
+        }
+
+
+        if(targetRow > preRow){
+            //down left
+            for(int c = preCol-1; c > targetCol; c--){
+                int diff = Math.abs(c - preCol);
+                for(piece piece : GamePanel.simPieces){
+                    if(piece.col == c && piece.row == preRow + diff){
+                        hittingP = piece;
+                        return true;
+                    }
+                }
+            }
+
+            //down right
+
+            for(int c = preCol+1; c < targetCol; c++){
+                int diff = Math.abs(c - preCol);
+                for(piece piece : GamePanel.simPieces){
+                    if(piece.col == c && piece.row == preRow + diff){
+                        hittingP = piece;
+                        return true;
+                    }
+                }
+            }
+
+
         }
 
         return false;
