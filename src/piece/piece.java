@@ -91,6 +91,12 @@ public class piece {
         return false;
     }
 
+    public boolean isSameSquare(int targetCol, int targetRow){
+        if(targetCol == preCol && targetRow == preRow){
+            return true;
+        }
+        return false;
+    }
 
     public piece getHittingP(int targetCol, int targetRow){
         for(piece piece : GamePanel.simPieces){
@@ -112,6 +118,52 @@ public class piece {
                 return true;
             }else{
                 hittingP = null;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean pieceIsOnStraightLine(int targetCol, int targetRow){
+        //When this piece is moving to the left
+        for(int c = preCol-1; c > targetCol; c--){
+            for(piece piece: GamePanel.simPieces){
+                if(piece.col == c && piece.row == targetRow){
+                    hittingP = piece;
+                    return true;
+                }
+            }
+        }
+
+        //When this piece is moving to the right
+        for(int c = preCol+1; c < targetCol; c++){
+            for(piece piece: GamePanel.simPieces){
+                if(piece.col == c && piece.row == targetRow){
+                    hittingP = piece;
+                    return true;
+                }
+            }
+        }
+
+        //When this piece is moving to the up
+        for(int r = preRow-1; r > targetRow; r--){
+            for(piece piece: GamePanel.simPieces){
+                if(piece.col == targetCol && piece.row == r){
+                    hittingP = piece;
+                    return true;
+                }
+            }
+        }
+
+
+
+        //When this piece is moving to the down
+        for(int r = preRow+1; r < targetRow; r++){
+            for(piece piece: GamePanel.simPieces){
+                if(piece.col == targetCol && piece.row == r){
+                    hittingP = piece;
+                    return true;
+                }
             }
         }
 
