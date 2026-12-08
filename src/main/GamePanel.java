@@ -52,7 +52,8 @@ public class GamePanel extends JPanel implements Runnable {
         addMouseMotionListener(mouse);
         addMouseListener(mouse);
 
-        setPieces();
+    //    setPieces();
+        testIllegal();
         // testPromotion();
         copyPieces(pieces, simPieces);
     }
@@ -107,6 +108,14 @@ public class GamePanel extends JPanel implements Runnable {
         pieces.add(new Pawn(BLACK, 5, 4));
     }
 
+    public void testIllegal(){
+        pieces.add(new Pawn(WHITE, 7, 6));
+        pieces.add(new King(WHITE, 3, 7));
+        pieces.add(new King(BLACK, 0, 3));
+        pieces.add(new Bishop(BLACK, 1, 4));
+        pieces.add(new Queen(BLACK, 4, 5));
+    }
+
     private void copyPieces(ArrayList<piece> source, ArrayList<piece> target) {
 
         target.clear();
@@ -150,6 +159,8 @@ public class GamePanel extends JPanel implements Runnable {
                     for (piece piece : simPieces) {
                         if (piece.color == currentColor && piece.col == mouse.x / Board.SQUARE_SIZE && piece.row == mouse.y / Board.SQUARE_SIZE) {
                             activeP = piece;
+                            canMove = false;
+                            validSquare = false;
                         }
                     }
                 } else {
@@ -169,18 +180,18 @@ public class GamePanel extends JPanel implements Runnable {
                         activeP.updatePosition();
                         if (castlingP != null) {
                             castlingP.updatePosition();
+                            castlingP = null;
                         }
 
-                        if (isKingInCheck()) {
-                            //TODO: possibily game over
+//                        if(isKingInCheck()){
+////                            TODO: possibily game over
+//                        }
 
+                        if (canPromote()) {
+                            promotion = true;
                         } else {
-                            if (canPromote()) {
-                                promotion = true;
-
-                            } else {
-                                changePlayer();
-                            }
+                            isKingInCheck();
+                            changePlayer();
                         }
 
                     } else {
@@ -188,6 +199,10 @@ public class GamePanel extends JPanel implements Runnable {
                         //The move is not valid so reset everything
                         copyPieces(pieces, simPieces);
                         activeP.resetPosition();
+                        if (castlingP != null) {
+                            castlingP.resetPosition();
+                            castlingP = null;
+                        }
                         activeP = null;
 
                     }
@@ -226,6 +241,11 @@ public class GamePanel extends JPanel implements Runnable {
         if (activeP.canMove(activeP.col, activeP.row)) {
             canMove = true;
 
+            // A king can be threatened, but never captured.
+            if (activeP.hittingP != null && activeP.hittingP.type == Type.KING) {
+                return;
+            }
+
             //if Hitting a piece, remove it from the list
             if (activeP.hittingP != null) {
                 simPieces.remove(activeP.hittingP.getIndex());
@@ -242,7 +262,7 @@ public class GamePanel extends JPanel implements Runnable {
     private boolean isIlegal(piece king) {
         if (king.type == Type.KING) {
             for (piece piece : simPieces) {
-                if (piece != king && piece.color != king.color && piece.canMove(king.col, king.row)) {
+                if (piece != king && piece.color != king.color && attacksKing(piece, king)) {
                     return true;
                 }
             }
@@ -254,11 +274,12 @@ public class GamePanel extends JPanel implements Runnable {
 
         piece king = getKing(true);
 
-        if (activeP.canMove(king.col, king.row)) {
-            checkingP = activeP;
-            return true;
-        } else {
-            checkingP = null;
+        checkingP = null;
+        for (piece piece : simPieces) {
+            if (piece.color == currentColor && attacksKing(piece, king)) {
+                checkingP = piece;
+                return true;
+            }
         }
 
         return false;
@@ -269,11 +290,20 @@ public class GamePanel extends JPanel implements Runnable {
         piece king = getKing(false);
 
         for(piece piece : simPieces){
-            if(piece.color != king.color && piece.canMove(king.col, king.row)){
+            if(piece.color != king.color && attacksKing(piece, king)){
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean attacksKing(piece attacker, piece king) {
+        // Castling is a move, not an attack by the king.
+        if (attacker.type == Type.KING) {
+            return Math.max(Math.abs(attacker.col - king.col),
+                    Math.abs(attacker.row - king.row)) == 1;
+        }
+        return attacker.canMove(king.col, king.row);
     }
 
 
@@ -365,9 +395,11 @@ public class GamePanel extends JPanel implements Runnable {
                     }
                     simPieces.remove(activeP.getIndex());
                     copyPieces(simPieces, pieces);
+                    isKingInCheck();
                     activeP = null;
                     promotion = false;
                     changePlayer();
+                    return;
                 }
             }
         }
@@ -388,7 +420,7 @@ public class GamePanel extends JPanel implements Runnable {
         if (activeP != null) {
 
             if (canMove) {
-                if (isIlegal(activeP) || opponentCanCaptureKing()) {
+                if (!validSquare) {
                     g2.setColor(Color.red);
                     g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.7f));
                     g2.fillRect(activeP.col * Board.SQUARE_SIZE, activeP.row * Board.SQUARE_SIZE, Board.SQUARE_SIZE, Board.SQUARE_SIZE);
