@@ -45,6 +45,7 @@ public class GamePanel extends JPanel implements Runnable {
     boolean validSquare;
     boolean promotion;
     boolean gameover;
+    boolean stalemate;
 
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -52,8 +53,8 @@ public class GamePanel extends JPanel implements Runnable {
         addMouseMotionListener(mouse);
         addMouseListener(mouse);
 
-    //    setPieces();
-        testIllegal();
+        setPieces();
+        // testIllegal();
         // testPromotion();
         copyPieces(pieces, simPieces);
     }
@@ -108,7 +109,7 @@ public class GamePanel extends JPanel implements Runnable {
         pieces.add(new Pawn(BLACK, 5, 4));
     }
 
-    public void testIllegal(){
+    public void testIllegal() {
         pieces.add(new Pawn(WHITE, 7, 6));
         pieces.add(new King(WHITE, 3, 7));
         pieces.add(new King(BLACK, 0, 3));
@@ -151,7 +152,7 @@ public class GamePanel extends JPanel implements Runnable {
 
         if (promotion) {
             promoting();
-        } else {
+        } else if(gameover == false && stalemate == false) {
             //MOUSE BUTTON PRESSED
             if (mouse.pressed) {
                 if (activeP == null) {
@@ -181,18 +182,23 @@ public class GamePanel extends JPanel implements Runnable {
                         if (castlingP != null) {
                             castlingP.updatePosition();
                             castlingP = null;
+
                         }
 
-//                        if(isKingInCheck()){
-////                            TODO: possibily game over
-//                        }
-
-                        if (canPromote()) {
-                            promotion = true;
-                        } else {
-                            isKingInCheck();
-                            changePlayer();
+                        if (isKingInCheck() && isCheckmate()) {
+                            // TODO: possibily game over
+                            gameover = true;
+                        }else if(isStalemate() && isKingInCheck() == false){
+                        stalemate = true;
+                        }else { // The game is still going on
+                            if (canPromote()) {
+                                promotion = true;
+                            } else {
+                                isKingInCheck();
+                                changePlayer();
+                            }
                         }
+
 
                     } else {
 
@@ -285,12 +291,12 @@ public class GamePanel extends JPanel implements Runnable {
         return false;
     }
 
-    private boolean opponentCanCaptureKing(){
+    private boolean opponentCanCaptureKing() {
 
         piece king = getKing(false);
 
-        for(piece piece : simPieces){
-            if(piece.color != king.color && attacksKing(piece, king)){
+        for (piece piece : simPieces) {
+            if (piece.color != king.color && attacksKing(piece, king)) {
                 return true;
             }
         }
@@ -322,6 +328,197 @@ public class GamePanel extends JPanel implements Runnable {
             }
         }
         return king;
+    }
+
+    private boolean isCheckmate() {
+        piece king = getKing(true);
+        if (kingCanMove(king)) {
+            return false;
+        } else {
+            //But you still have a chance!!!
+            //Check if you can block the atack with your piece
+
+//            Check the position of the checking piece and the king in check
+
+            int colDiff = Math.abs(checkingP.col - king.col);
+            int rowDiff = Math.abs(checkingP.col - king.row);
+
+            if (colDiff == 0) {
+                // The checking piece is attacking vertically
+                if (checkingP.row < king.row) {
+                    // The Checking piece is above the king
+                    for (int row = checkingP.row; row < king.row; row++) {
+                        for (piece piece : simPieces) {
+                            if (piece != king && piece.color != currentColor && piece.canMove(checkingP.col, row)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+                if (checkingP.row > king.row) {
+                    // the checking piece is below the king
+                    for (int row = checkingP.row; row > king.row; row--) {
+                        for (piece piece : simPieces) {
+                            if (piece != king && piece.color != currentColor && piece.canMove(checkingP.col, row)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            } else if (rowDiff == 0) {
+                // The checking piece is attacking horinzontally
+
+                if (checkingP.col < king.col) {
+//                   The checking piece is to the left
+                    for (int col = checkingP.row; col < king.row; col++) {
+                        for (piece piece : simPieces) {
+                            if (piece != king && piece.color != currentColor && piece.canMove(col, checkingP.row)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+                if (checkingP.col > king.col) {
+//                   The checking piece is to the right
+                    for (int col = checkingP.row; col > king.row; col--) {
+                        for (piece piece : simPieces) {
+                            if (piece != king && piece.color != currentColor && piece.canMove(col, checkingP.row)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+
+            } else if (colDiff == rowDiff) {
+                // the checking piece is attacking diagonally
+
+                if (checkingP.row < king.row) {
+
+                    if (checkingP.col < king.col) {
+                        for (int col = checkingP.col, row = checkingP.row; col < king.col; col++, row++) {
+                            for (piece piece : simPieces) {
+                                if (piece != king && piece.color != currentColor && piece.canMove(col, row)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                    if (checkingP.col > king.col) {
+                        for (int col = checkingP.col, row = checkingP.row; col > king.col; col--, row++) {
+                            for (piece piece : simPieces) {
+                                if (piece != king && piece.color != currentColor && piece.canMove(col, row)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (checkingP.row > king.row) {
+                    if (checkingP.col < king.col) {
+                        for (int col = checkingP.col, row = checkingP.row; col < king.col; col++, row--) {
+                            for (piece piece : simPieces) {
+                                if (piece != king && piece.color != currentColor && piece.canMove(col, row)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                    if (checkingP.col > king.col) {
+                        for (int col = checkingP.col, row = checkingP.row; col > king.col; col--, row--) {
+                            for (piece piece : simPieces) {
+                                if (piece != king && piece.color != currentColor && piece.canMove(col, row)) {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+
+            } else {
+                //the cheking piece is Knight
+            }
+        }
+
+        return true;
+    }
+
+    private boolean kingCanMove(piece king) {
+//        Simulate if there is any square where the king can move to
+
+        if (isValidMove(king, -1, -1)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 0, -1)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 1, -1)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 1, 0)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, -1, 0)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 1, 1)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 0, 1)) {
+            return true;
+        }
+        ;
+        if (isValidMove(king, 1, 1)) {
+            return true;
+        }
+        ;
+
+        return false;
+    }
+
+    private boolean isValidMove(piece king, int colPlus, int rowPlus) {
+        boolean isValidMove = false;
+
+//        Update the king's position for a second
+        king.col += colPlus;
+        king.row += rowPlus;
+
+        if (king.canMove(king.col, king.row)) {
+            if (king.hittingP != null) {
+                simPieces.remove(king.hittingP.getIndex());
+            }
+            if (isIlegal(king) == false) {
+                isValidMove = true;
+            }
+        }
+
+//        Reset the king's position and restore the removed pieces
+        king.resetPosition();
+        copyPieces(pieces, simPieces);
+
+        return isValidMove;
+    }
+
+    private boolean isStalemate(){
+        int count = 0;
+        for(piece piece : simPieces){
+            if(piece.color != currentColor){
+                count++;
+            }
+        }
+
+        //if only one piece (The king) is left
+        if(count == 1){
+            if(kingCanMove(getKing(true)) == false){
+                return true;
+            }
+        }
+        return false;
     }
 
     private void checkCastling() {
@@ -468,6 +665,23 @@ public class GamePanel extends JPanel implements Runnable {
             }
         }
 
+        if(gameover){
+            String s = "";
+            if(currentColor == WHITE){
+                s = "White Wins";
+            }else{
+                s = "Black Wins";
+            }
+
+            g2.setFont(new Font("Arial", Font.PLAIN, 90));
+            g2.setColor(Color.green);
+            g2.drawString(s, 200, 420);
+        }
+        if(stalemate){
+            g2.setFont(new Font("Arial", Font.PLAIN, 90));
+            g2.setColor(Color.lightGray);
+            g2.drawString("Stalemate", 200, 420);
+        }
 
     }
 
