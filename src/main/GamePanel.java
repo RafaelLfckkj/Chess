@@ -10,6 +10,7 @@ import piece.King;
 
 import javax.swing.*;
 import java.awt.*;
+import java.nio.channels.Pipe;
 import java.util.ArrayList;
 
 public class GamePanel extends JPanel implements Runnable {
@@ -29,6 +30,8 @@ public class GamePanel extends JPanel implements Runnable {
     public static ArrayList<piece> pieces = new ArrayList<>();
     public static ArrayList<piece> simPieces = new ArrayList<>();
     piece activeP;
+    public static piece castlingP;
+
 
     //COLOR
     public static final int WHITE = 0;
@@ -152,6 +155,9 @@ public class GamePanel extends JPanel implements Runnable {
                     //Update the piece list in case a piece has been captured and removed during the simulatio
                     copyPieces(simPieces, pieces);
                     activeP.updatePosition();
+                    if(castlingP != null){
+                        castlingP.updatePosition();
+                    }
 
                     changePlayer();
                 } else {
@@ -175,6 +181,13 @@ public class GamePanel extends JPanel implements Runnable {
         // This is basically for restoring the removed piece during the simulation
         copyPieces(pieces, simPieces);
 
+        //Reset the castlign piece's position
+        if(castlingP != null){
+            castlingP.col = castlingP.preCol;
+            castlingP.x = castlingP.getX(castlingP.col);
+            castlingP = null;
+        }
+
         // If a piece is being held, update its position
         activeP.x = mouse.x - Board.RALF_SQUARE_SIZE;
         activeP.y = mouse.y - Board.RALF_SQUARE_SIZE;
@@ -191,15 +204,40 @@ public class GamePanel extends JPanel implements Runnable {
             if(activeP.hittingP != null){
                 simPieces.remove(activeP.hittingP.getIndex());
             }
+            checkCastling();
             validSquare = true;
         }
     }
 
-    public void changePlayer(){
+    private  void checkCastling(){
+        if(castlingP != null){
+            if(castlingP.col ==0){
+                castlingP.col += 3;
+            }else if(castlingP.col == 7){
+                castlingP.col -= 2;
+
+            }
+            castlingP.x = castlingP.getX(castlingP.col);
+        }
+    }
+
+    private void changePlayer(){
         if(currentColor == WHITE){
             currentColor = BLACK;
+            //Reset Black's two stepped status
+            for(piece piece : pieces){
+                if(piece.color == BLACK){
+                    piece.twoStepped = false;
+                }
+            }
         }else {
             currentColor = WHITE;
+            //Reset White's two stepped status
+            for(piece piece : pieces){
+                if(piece.color == WHITE){
+                    piece.twoStepped = false;
+                }
+            }
         }
         activeP = null;
     }

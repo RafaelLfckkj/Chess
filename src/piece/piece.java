@@ -2,6 +2,7 @@ package piece;
 
 import main.Board;
 import main.GamePanel;
+import main.Type;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -11,11 +12,13 @@ import java.io.IOException;
 import static jdk.xml.internal.SecuritySupport.getResourceAsStream;
 
 public class piece {
+
+    public Type type;
     public BufferedImage image;
     public int x, y;
     public int col, row, preCol, preRow;
     public int color;
-    public boolean moved;
+    public boolean moved, twoStepped;
 
     public piece hittingP;
 
@@ -68,6 +71,14 @@ public class piece {
     }
 
     public void updatePosition(){
+
+        //To check En Passant
+        if(type == Type.PAWN){
+            if(Math.abs(row - preRow) == 2){
+                twoStepped = true;
+            }
+        }
+
         x = getX(col);
         y = getY(row);
         preCol = getCol(x);
