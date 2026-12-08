@@ -9,8 +9,6 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 
-import static jdk.xml.internal.SecuritySupport.getResourceAsStream;
-
 public class piece {
 
     public Type type;
